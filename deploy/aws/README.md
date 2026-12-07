@@ -15,7 +15,7 @@ EC2 web-1  EC2 web-2      (private subnet, Nginx + PHP 8.3-FPM)
 Amazon RDS MySQL 8        (private subnet)
 ```
 
-Region contoh: `ap-southeast-1` (Singapore). Sesuaikan semua `<...>`.
+Region: `ap-southeast-2` (Sydney, Australia). Sesuaikan semua `<...>`.
 
 > **Biaya:** ALB ~$16–18/bln (tidak ada free tier), RDS `db.t3.micro` free (Single-AZ),
 > EC2 `t3.micro` 750 jam/bulan. **Set Billing Alarm $10** dan hapus resource setelah demo.

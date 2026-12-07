@@ -19,7 +19,7 @@ REPO_URL="https://github.com/hillelfaiz/TaskManage---Cloud-Computing.git"
 BRANCH="main"
 APP_DIR="/var/www/taskmanage"
 SSM_ENV_PARAM="/taskmanage/production/env"
-AWS_REGION="ap-southeast-1"
+AWS_REGION="ap-southeast-2"
 
 export DEBIAN_FRONTEND=noninteractive
 
