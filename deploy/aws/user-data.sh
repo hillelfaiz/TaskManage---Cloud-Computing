@@ -15,7 +15,7 @@
 # =====================================================================
 set -euo pipefail
 
-REPO_URL="https://github.com/hillelfaiz/taskmanage.git"
+REPO_URL="https://github.com/hillelfaiz/TaskManage---Cloud-Computing.git"
 BRANCH="main"
 APP_DIR="/var/www/taskmanage"
 SSM_ENV_PARAM="/taskmanage/production/env"
