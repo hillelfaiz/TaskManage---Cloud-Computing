@@ -50,18 +50,28 @@ apt-get install -y --no-install-recommends \
     git unzip curl ca-certificates supervisor jq
 
 # --- 1b. AWS CLI v2 (installer resmi, bukan paket apt) ---
-curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
-unzip -q /tmp/awscliv2.zip -d /tmp
-/tmp/aws/install
+# `-o` wajib: pada eksekusi ulang /tmp/aws sudah ada dan unzip tanpa -o
+# akan menunggu konfirmasi lalu keluar dengan status 1 (skrip berhenti).
+if ! command -v aws >/dev/null 2>&1; then
+    curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+    unzip -oq /tmp/awscliv2.zip -d /tmp
+    /tmp/aws/install
+fi
 aws --version
 
 # --- 2. Composer ---
-curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+if ! command -v composer >/dev/null 2>&1; then
+    curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+fi
+composer --version
 
 # --- 3. Node.js 22 LTS ---
 # Vite 8 membutuhkan Node >= 20.19 atau >= 22.12
-curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
-apt-get install -y nodejs
+if ! command -v node >/dev/null 2>&1; then
+    curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+    apt-get install -y nodejs
+fi
+node --version
 
 # --- 4. Ambil sumber aplikasi ---
 mkdir -p /var/www
