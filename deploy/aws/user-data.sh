@@ -33,8 +33,9 @@ apt-get install -y --no-install-recommends \
 # --- 2. Composer ---
 curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
-# --- 3. Node.js 20 ---
-curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+# --- 3. Node.js 22 LTS ---
+# Vite 8 membutuhkan Node >= 20.19 atau >= 22.12
+curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
 apt-get install -y nodejs
 
 # --- 4. Ambil sumber aplikasi ---
