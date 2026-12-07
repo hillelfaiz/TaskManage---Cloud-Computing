@@ -1,0 +1,97 @@
+#!/bin/bash
+# =====================================================================
+# TaskManage — EC2 User Data (Ubuntu 24.04, di balik AWS ALB)
+# =====================================================================
+# Disarankan: panel ini hanya berjalan SEKALI di instance pertama.
+# Setelah selesai, buat AMI lalu pakai AMI untuk instance kedua.
+#
+# Prasyarat (tempel sebelum menjalankan):
+#   - Tambahkan parameter SSM Parameter Store (SecureString):
+#       /taskmanage/production/env  berisi isi .env produksi lengkap
+#   - Beri instance IAM role dengan policy:
+#       AmazonSSMManagedInstanceCore + ssm:GetParameter + kms:Decrypt
+#
+# Ganti nilai di bawah dengan milikmu:
+# =====================================================================
+set -euo pipefail
+
+REPO_URL="https://github.com/hillelfaiz/taskmanage.git"
+BRANCH="main"
+APP_DIR="/var/www/taskmanage"
+SSM_ENV_PARAM="/taskmanage/production/env"
+AWS_REGION="ap-southeast-1"
+
+export DEBIAN_FRONTEND=noninteractive
+
+# --- 1. Paket dasar -------------------------------------------------
+apt-get update -y
+apt-get install -y --no-install-recommends \
+    nginx php8.3-fpm php8.3-cli php8.3-mysql php8.3-mbstring php8.3-xml \
+    php8.3-curl php8.3-zip php8.3-bcmath php8.3-gd php8.3-intl \
+    git unzip curl ca-certificates supervisor awscli jq
+
+# --- 2. Composer ---
+curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+
+# --- 3. Node.js 20 ---
+curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+apt-get install -y nodejs
+
+# --- 4. Ambil sumber aplikasi ---
+mkdir -p /var/www
+if [ ! -d "$APP_DIR/.git" ]; then
+    git clone --branch "$BRANCH" --depth 1 "$REPO_URL" "$APP_DIR"
+else
+    cd "$APP_DIR" && git fetch --depth 1 origin "$BRANCH" && git reset --hard "origin/$BRANCH"
+fi
+cd "$APP_DIR"
+
+# --- 5. Dependensi PHP (tanpa dev) ---
+composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+
+# --- 6. Build aset frontend ---
+npm ci
+npm run build
+
+# --- 7. .env dari SSM Parameter Store ---
+aws ssm get-parameter \
+    --name "$SSM_ENV_PARAM" \
+    --with-decryption \
+    --region "$AWS_REGION" \
+    --query "Parameter.Value" \
+    --output text > "$APP_DIR/.env"
+
+# --- 8. Permission ---
+chown -R www-data:www-data "$APP_DIR"
+find "$APP_DIR/storage" "$APP_DIR/bootstrap/cache" -type d -exec chmod 775 {} \;
+find "$APP_DIR/storage" "$APP_DIR/bootstrap/cache" -type f -exec chmod 664 {} \;
+
+# --- 9. Nginx + PHP-FPM ---
+# Catatan: file nginx.conf diambil dari repo (deploy/aws/nginx.conf).
+# Untuk instance hasil AMI cukup pakai folder ini apa adanya.
+if [ -d "$APP_DIR/deploy/aws" ]; then
+    cp "$APP_DIR/deploy/aws/nginx.conf" /etc/nginx/sites-available/taskmanage
+    ln -sf /etc/nginx/sites-available/taskmanage /etc/nginx/sites-enabled/taskmanage
+    rm -f /etc/nginx/sites-enabled/default
+fi
+php-fpm8.3 -t
+nginx -t
+systemctl restart php8.3-fpm
+systemctl restart nginx
+
+# --- 10. Supervisor queue worker ---
+if [ -f "$APP_DIR/deploy/aws/supervisor-taskmanage.conf" ]; then
+    cp "$APP_DIR/deploy/aws/supervisor-taskmanage.conf" /etc/supervisor/conf.d/taskmanage-worker.conf
+    supervisorctl reread
+    supervisorctl update
+fi
+
+# --- 11. Optimasi cache Laravel (TANPA migrate --force) ---
+# Migrasi dijalankan sekali secara manual dari instance ini
+# (lihat deploy/aws/README.md): php artisan migrate --force
+sudo -u www-data php artisan config:cache
+sudo -u www-data php artisan route:cache
+sudo -u www-data php artisan view:cache
+sudo -u www-data php artisan optimize
+
+echo "TaskManage deployment selesai: $APP_DIR"
