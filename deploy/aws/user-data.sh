@@ -24,11 +24,19 @@ AWS_REGION="ap-southeast-2"
 export DEBIAN_FRONTEND=noninteractive
 
 # --- 1. Paket dasar -------------------------------------------------
+# Catatan: paket `awscli` TIDAK tersedia di Ubuntu 24.04 (noble) --
+# hanya ada di 22.04 dan sebelumnya. AWS CLI v2 dipasang terpisah di bawah.
 apt-get update -y
 apt-get install -y --no-install-recommends \
     nginx php8.3-fpm php8.3-cli php8.3-mysql php8.3-mbstring php8.3-xml \
     php8.3-curl php8.3-zip php8.3-bcmath php8.3-gd php8.3-intl \
-    git unzip curl ca-certificates supervisor awscli jq
+    git unzip curl ca-certificates supervisor jq
+
+# --- 1b. AWS CLI v2 (installer resmi, bukan paket apt) ---
+curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o /tmp/awscliv2.zip
+unzip -q /tmp/awscliv2.zip -d /tmp
+/tmp/aws/install
+aws --version
 
 # --- 2. Composer ---
 curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
