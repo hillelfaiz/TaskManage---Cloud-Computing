@@ -37,8 +37,9 @@ if [ ! -f /swapfile ]; then
     chmod 600 /swapfile
     mkswap /swapfile
     swapon /swapfile
-    echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
+# grep guard: tanpa ini, eksekusi ulang menambah baris fstab duplikat.
+grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
 # --- 1. Paket dasar -------------------------------------------------
 # Catatan: paket `awscli` TIDAK tersedia di Ubuntu 24.04 (noble) --
