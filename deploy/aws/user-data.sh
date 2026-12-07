@@ -23,6 +23,17 @@ AWS_REGION="ap-southeast-2"
 
 export DEBIAN_FRONTEND=noninteractive
 
+# --- 0. Swap 2 GiB ---------------------------------------------------
+# t3.micro hanya punya 1 GiB RAM. `npm run build` (Vite 8 + Tailwind 4)
+# butuh lebih dari itu dan bisa OOM-killed tanpa swap.
+if [ ! -f /swapfile ]; then
+    fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048
+    chmod 600 /swapfile
+    mkswap /swapfile
+    swapon /swapfile
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
 # --- 1. Paket dasar -------------------------------------------------
 # Catatan: paket `awscli` TIDAK tersedia di Ubuntu 24.04 (noble) --
 # hanya ada di 22.04 dan sebelumnya. AWS CLI v2 dipasang terpisah di bawah.
