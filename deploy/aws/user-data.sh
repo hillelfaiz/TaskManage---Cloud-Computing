@@ -15,6 +15,12 @@
 # =====================================================================
 set -euo pipefail
 
+# cloud-init menjalankan skrip ini tanpa HOME, sehingga Composer dan npm
+# menolak berjalan ("The HOME or COMPOSER_HOME environment variable must be set").
+export HOME=/root
+export COMPOSER_HOME=/root/.composer
+export COMPOSER_ALLOW_SUPERUSER=1
+
 REPO_URL="https://github.com/hillelfaiz/TaskManage---Cloud-Computing.git"
 BRANCH="main"
 APP_DIR="/var/www/taskmanage"
@@ -109,9 +115,10 @@ fi
 # --- 11. Optimasi cache Laravel (TANPA migrate --force) ---
 # Migrasi dijalankan sekali secara manual dari instance ini
 # (lihat deploy/aws/README.md): php artisan migrate --force
-sudo -u www-data php artisan config:cache
-sudo -u www-data php artisan route:cache
-sudo -u www-data php artisan view:cache
-sudo -u www-data php artisan optimize
+# HOME diarahkan ke APP_DIR supaya Laravel bisa menulis cache sebagai www-data.
+sudo -u www-data env HOME="$APP_DIR" php artisan config:cache
+sudo -u www-data env HOME="$APP_DIR" php artisan route:cache
+sudo -u www-data env HOME="$APP_DIR" php artisan view:cache
+sudo -u www-data env HOME="$APP_DIR" php artisan optimize
 
 echo "TaskManage deployment selesai: $APP_DIR"
