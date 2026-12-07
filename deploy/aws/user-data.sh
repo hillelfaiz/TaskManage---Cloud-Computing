@@ -32,14 +32,19 @@ export DEBIAN_FRONTEND=noninteractive
 # --- 0. Swap 2 GiB ---------------------------------------------------
 # t3.micro hanya punya 1 GiB RAM. `npm run build` (Vite 8 + Tailwind 4)
 # butuh lebih dari itu dan bisa OOM-killed tanpa swap.
+# Swap hanya optimisasi: kalau gagal, deployment tetap dilanjutkan.
 if [ ! -f /swapfile ]; then
-    fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048
-    chmod 600 /swapfile
-    mkswap /swapfile
-    swapon /swapfile
+    if ( fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048 ) \
+        && chmod 600 /swapfile \
+        && mkswap /swapfile >/dev/null \
+        && swapon /swapfile; then
+        # grep guard: cegah baris fstab duplikat saat skrip dijalankan ulang
+        grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    else
+        echo "PERINGATAN: swap gagal dibuat, lanjut tanpa swap"
+        rm -f /swapfile
+    fi
 fi
-# grep guard: tanpa ini, eksekusi ulang menambah baris fstab duplikat.
-grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
 # --- 1. Paket dasar -------------------------------------------------
 # Catatan: paket `awscli` TIDAK tersedia di Ubuntu 24.04 (noble) --
